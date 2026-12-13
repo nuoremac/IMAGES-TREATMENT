@@ -146,7 +146,7 @@ Save results as **PNG**: JPEG compression alters pixel values. The output folder
 
 ## Writing tests
 
-Create `tests/test_<module>.c`; `make test` builds and runs it automatically.
+Create `tests/test_<module>.c`, `make test` builds and runs it automatically.
 
 ```c
 #include "basic.h"
