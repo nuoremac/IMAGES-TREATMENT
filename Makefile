@@ -1,58 +1,41 @@
-# Image processing project in C.
+# Edge detection filters (Prewitt, Sobel, Laplacian)
 #
-#   make            build the library and all examples
-#   make test       build and run every tests/test_*.c
-#   make clean      remove the build/ folder
-#
-# Each file in src/ is compiled into build/libimages.a.
-# Each file in examples/ becomes build/examples/<name>.
-# Each tests/test_<name>.c becomes build/tests/test_<name>.
+#   make            build the library objects, the tests and the example
+#   make test       build and run the unit tests
+#   make example    build and run the example (writes PGM files to output/)
+#   make clean      remove build products
 
-CC       = gcc
-CFLAGS  ?= -std=c11 -Wall -Wextra -pedantic -O2 -g
-CPPFLAGS = -Iinclude -isystem third_party -MMD -MP
-LDLIBS   = -lm
+CC      ?= gcc
+CFLAGS  ?= -std=c99 -O2 -Wall -Wextra -Wpedantic -Werror
+CPPFLAGS += -Iinclude
+LDLIBS  += -lm
 
-BUILD    = build
-LIB      = $(BUILD)/libimages.a
+BUILD   := build
+LIB_SRC := src/edge_filters.c src/pgm_io.c
+LIB_OBJ := $(patsubst src/%.c,$(BUILD)/%.o,$(LIB_SRC))
 
-SRC      = $(wildcard src/*.c)
-OBJ      = $(SRC:src/%.c=$(BUILD)/obj/%.o)
-EXAMPLES = $(patsubst examples/%.c,$(BUILD)/examples/%,$(wildcard examples/*.c))
-TESTS    = $(patsubst tests/%.c,$(BUILD)/tests/%,$(wildcard tests/test_*.c))
+.PHONY: all test example clean
 
-.PHONY: all examples test clean
+all: $(BUILD)/test_edge_filters $(BUILD)/example_edges
 
-all: $(LIB) examples
+$(BUILD):
+	mkdir -p $(BUILD)
 
-examples: $(EXAMPLES)
-
-$(LIB): $(OBJ)
-	ar rcs $@ $^
-
-$(BUILD)/obj/%.o: src/%.c
-	@mkdir -p $(dir $@)
+$(BUILD)/%.o: src/%.c | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/examples/%: examples/%.c $(LIB)
-	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(LDLIBS) -o $@
+$(BUILD)/test_edge_filters: tests/test_edge_filters.c $(LIB_OBJ)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
-$(BUILD)/tests/%: tests/%.c tests/test.h $(LIB)
-	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) $(LDLIBS) -o $@
+$(BUILD)/example_edges: examples/example_edges.c $(LIB_OBJ)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
-test: $(TESTS)
-	@mkdir -p $(BUILD)/tests/tmp
-	@failed=0; \
-	for t in $(TESTS); do \
-		echo "== $$t"; \
-		./$$t || failed=1; \
-	done; \
-	if [ $$failed -eq 0 ]; then echo "ALL TESTS PASSED"; else echo "SOME TESTS FAILED"; fi; \
-	exit $$failed
+test: $(BUILD)/test_edge_filters
+	./$(BUILD)/test_edge_filters
+
+example: $(BUILD)/example_edges
+	mkdir -p output
+	./$(BUILD)/example_edges
 
 clean:
-	rm -rf $(BUILD)
-
--include $(OBJ:.o=.d)
+	rm -rf $(BUILD) output
